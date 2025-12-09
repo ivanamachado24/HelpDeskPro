@@ -1,136 +1,133 @@
-'use client'
-import { signIn } from 'next-auth/react'
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { loginSchema } from '@/lib/validations'
-import { toast } from 'react-toastify'
-import { Mail, Lock, LogIn, Sparkles } from 'lucide-react'
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useAuth } from '@/context/AuthContext';
+import { Button } from '@/components/ui/Button';
+import Link from 'next/link';
+import {
+  EnvelopeIcon,
+  LockClosedIcon,
+  CheckCircleIcon,
+  SparklesIcon
+} from '@heroicons/react/24/outline';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [errors, setErrors] = useState<any>({});
-  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
+  const { login } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
 
-  async function submit(e: any) {
+  useEffect(() => {
+    if (searchParams?.get('registered') === 'true') {
+      setShowSuccess(true);
+      setTimeout(() => setShowSuccess(false), 5000);
+    }
+  }, [searchParams]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError('');
+    setIsLoading(true);
 
     try {
-      await loginSchema.validate({ email, password }, { abortEarly: false });
-      setErrors({});
-      setLoading(true);
-
-      const res = await signIn('credentials', { redirect: false, email, password });
-      if (res?.ok) {
-        toast.success('¡Inicio de sesión exitoso!');
-        router.push('/');
-      } else {
-        toast.error('Credenciales inválidas');
-      }
+      await login(email, password);
     } catch (err: any) {
-      const validationErrors: any = {};
-      err.inner.forEach((error: any) => {
-        validationErrors[error.path] = error.message;
-      });
-      setErrors(validationErrors);
-      toast.error('Por favor corrige los errores en el formulario');
+      setError(err.message || 'Login failed. Please check your credentials.');
     } finally {
-      setLoading(false);
+      setIsLoading(false);
     }
-  }
+  };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center py-12 animate-fade-in">
-      <div className="w-full max-w-md">
-        {/* Header */}
+    <div className="min-h-screen flex items-center justify-center bg-gray-100 px-4 animate-fade-in">
+      <div className="bg-white p-8 rounded-xl shadow-lg w-full max-w-md animate-scale-in">
         <div className="text-center mb-8">
-          <div className="inline-flex items-center gap-2 bg-gradient-primary text-white px-4 py-2 rounded-full text-sm font-medium mb-4">
-            <Sparkles className="w-4 h-4" />
-            Bienvenida de vuelta
+          <div className="inline-flex items-center gap-2 bg-rose-500 text-white px-4 py-2 rounded-full text-sm font-medium mb-4 animate-bounce-subtle">
+            <SparklesIcon className="w-4 h-4" />
+            Welcome Back
           </div>
-          <h1 className="text-4xl font-serif font-bold text-gray-900 mb-2">Iniciar Sesión</h1>
-          <p className="text-gray-600">Accede a tu cuenta de Aura</p>
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">Sign In</h1>
+          <p className="text-gray-600">Access your HelpDeskPro account</p>
         </div>
 
-        {/* Login Card */}
-        <div className="bg-white rounded-2xl shadow-xl p-8 animate-slide-up">
-          <form onSubmit={submit} className="space-y-6">
-            {/* Email Field */}
-            <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">
-                Correo Electrónico
-              </label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <input
-                  type="email"
-                  value={email}
-                  onChange={e => setEmail(e.target.value)}
-                  placeholder="tu@email.com"
-                  className={`w-full pl-11 pr-4 py-3 border-2 rounded-xl transition-all focus:ring-2 focus:ring-purple-200 ${errors.email ? 'border-red-500' : 'border-gray-200 focus:border-purple-500'
-                    }`}
-                />
-              </div>
-              {errors.email && <p className="text-red-500 text-sm mt-2 flex items-center gap-1">
-                <span className="w-1 h-1 bg-red-500 rounded-full"></span>
-                {errors.email}
-              </p>}
+        {showSuccess && (
+          <div className="bg-green-50 border-l-4 border-green-500 p-4 rounded-lg mb-4 animate-slide-down">
+            <div className="flex items-center gap-2">
+              <CheckCircleIcon className="w-5 h-5 text-green-600" />
+              <p className="text-green-700 font-medium">Registration successful! Please sign in.</p>
             </div>
-
-            {/* Password Field */}
-            <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">
-                Contraseña
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <input
-                  type="password"
-                  value={password}
-                  onChange={e => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className={`w-full pl-11 pr-4 py-3 border-2 rounded-xl transition-all focus:ring-2 focus:ring-purple-200 ${errors.password ? 'border-red-500' : 'border-gray-200 focus:border-purple-500'
-                    }`}
-                />
-              </div>
-              {errors.password && <p className="text-red-500 text-sm mt-2 flex items-center gap-1">
-                <span className="w-1 h-1 bg-red-500 rounded-full"></span>
-                {errors.password}
-              </p>}
-            </div>
-
-            {/* Submit Button */}
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full flex items-center justify-center gap-2 px-6 py-4 bg-gradient-primary text-white rounded-xl font-semibold shadow-md hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {loading ? (
-                <>
-                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                  Iniciando sesión...
-                </>
-              ) : (
-                <>
-                  <LogIn className="w-5 h-5" />
-                  Iniciar Sesión
-                </>
-              )}
-            </button>
-          </form>
-
-          {/* Footer */}
-          <div className="mt-6 text-center">
-            <p className="text-sm text-gray-600">
-              ¿No tienes cuenta?{' '}
-              <a href="/register" className="text-purple-600 hover:text-purple-700 font-semibold">
-                Regístrate aquí
-              </a>
-            </p>
           </div>
+        )}
+
+        {error && (
+          <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-lg mb-4 animate-slide-down">
+            <p className="text-red-700 font-medium">{error}</p>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2">
+              <EnvelopeIcon className="w-4 h-4 text-gray-500" />
+              Email
+            </label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-rose-500 focus:border-transparent transition-all"
+              placeholder="you@example.com"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2">
+              <LockClosedIcon className="w-4 h-4 text-gray-500" />
+              Password
+            </label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-rose-500 focus:border-transparent transition-all"
+              placeholder="••••••••"
+            />
+          </div>
+
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            disabled={isLoading}
+            className="w-full"
+          >
+            {isLoading ? (
+              <>
+                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                Signing in...
+              </>
+            ) : (
+              'Sign In'
+            )}
+          </Button>
+        </form>
+
+        <div className="mt-6 text-center text-sm text-gray-600">
+          <p>
+            Don't have an account?{' '}
+            <Link href="/register" className="text-rose-500 hover:text-rose-600 font-medium transition-colors">
+              Sign up
+            </Link>
+          </p>
         </div>
       </div>
     </div>
-  )
+  );
 }
